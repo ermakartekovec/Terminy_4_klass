@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Тренажёр терминов: ИЗО и Труд (4 класс)</title>
+    <!-- Подключение Tailwind CSS для быстрой и адаптивной верстки -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Подключение Tone.js для генерации звуковых эффектов без внешних файлов -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Подключение шрифта Inter и Nunito для дружелюбного детского/учебного интерфейса -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+        /* Кастомные стили для плавных анимаций, 3D-переворота карточек и мобильного комфорта */
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+        h1, h2, .font-display {
+            font-family: 'Nunito', sans-serif;
+        }
+        /* Скрытие полосы прокрутки для горизонтальных фильтров */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Анимация появления карточек */
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.95) translateY(10px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .card-animate {
+            animation: popIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        /* Эффект нажатия на кнопки */
+        .btn-press:active {
+            transform: scale(0.96);
+        }
+        /* 3D карточки для режима флеш-карточек */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+        /* Анимация конфетти при завершении */
+        @keyframes floatUp {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(-100px) rotate(360deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col select-none">
+
+    <!-- Верхняя закрепленная панель навигации и прогресса -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm transition-colors duration-300" id="app-header">
+        <div class="max-w-lg mx-auto px-4 pt-3 pb-3">
+            <!-- Заголовок и кнопка управления звуком -->
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2.5">
+                    <div id="subject-icon-bg" class="w-10 h-10 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center shadow-inner transition-colors duration-300">
+                        <!-- Иконка предмета вставляется через JS -->
+                        <span id="subject-emoji" class="text-xl">🎨</span>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-extrabold leading-tight text-slate-900">Словарь 4 класса</h1>
+                        <p class="text-xs font-medium text-slate-500">1 полугодие • Топ-30 терминов</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <!-- Кнопка сброса прогресса -->
+                    <button id="reset-btn" title="Сбросить прогресс" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 btn-press transition-all">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                    </button>
+                    <!-- Кнопка включения/выключения звука -->
+                    <button id="sound-toggle" title="Звуковые эффекты" class="p-2.5 rounded-xl bg-indigo-50 text-indigo-600 hover:bg-indigo-100 btn-press transition-all relative">
+                        <svg id="sound-on-icon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                        </svg>
+                        <svg id="sound-off-icon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Переключатель предметов: ИЗО / Труд -->
+            <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-2xl mb-3">
+                <button id="tab-izo" onclick="switchSubject('izo')" class="py-2.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all duration-200 bg-white text-indigo-600 shadow-sm">
+                    <span>🎨</span>
+                    <span>ИЗО</span>
+                    <span id="badge-izo" class="text-xs px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-semibold">0/30</span>
+                </button>
+                <button id="tab-trud" onclick="switchSubject('trud')" class="py-2.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all duration-200 text-slate-600 hover:text-slate-900">
+                    <span>🛠️</span>
+                    <span>Труд (Технология)</span>
+                    <span id="badge-trud" class="text-xs px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-600 font-semibold">0/30</span>
+                </button>
+            </div>
+
+            <!-- Прогресс-бар текущего предмета -->
+            <div class="space-y-1.5">
+                <div class="flex justify-between items-center text-xs font-semibold">
+                    <span class="text-slate-500">Выучено терминов:</span>
+                    <span id="progress-text" class="text-indigo-600 font-bold">0 из 30 (0%)</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden p-0.5">
+                    <div id="progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Панель инструментов: Поиск, Фильтры и Режим просмотра -->
+    <section class="max-w-lg w-full mx-auto px-4 pt-3 pb-1">
+        <!-- Поисковая строка -->
+        <div class="relative mb-3">
+            <input type="text" id="search-input" placeholder="Найти термин или слово..." class="w-full pl-10 pr-9 py-2.5 bg-white border border-slate-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition-all shadow-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <button id="clear-search" class="hidden absolute right-3 top-2.5 p-1 text-slate-400 hover:text-slate-600">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <!-- Фильтры и переключатель режима (Список / Карточки) -->
+        <div class="flex items-center justify-between gap-2 pb-2">
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+                <button onclick="setFilter('all')" id="filter-all" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-white shadow-sm whitespace-nowrap transition-all btn-press">
+                    Все (30)
+                </button>
+                <button onclick="setFilter('unlearned')" id="filter-unlearned" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 whitespace-nowrap transition-all btn-press">
+                    Учить (30)
+                </button>
+                <button onclick="setFilter('learned')" id="filter-learned" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 whitespace-nowrap transition-all btn-press">
+                    Выучено (0)
+                </button>
+            </div>
+
+            <!-- Переключатель режима: Список или Карточки для самопроверки -->
+            <button id="mode-toggle" onclick="toggleViewMode()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/70 flex items-center gap-1.5 whitespace-nowrap btn-press shadow-sm">
+                <span id="mode-icon">🗂️</span>
+                <span id="mode-label">Карточки</span>
+            </button>
+        </div>
+    </section>
+
+    <!-- Основной контент -->
+    <main class="flex-1 max-w-lg w-full mx-auto px-4 pb-24 pt-1">
+        <!-- Контейнер для режима СПИСКА -->
+        <div id="list-view" class="space-y-3">
+            <!-- Карточки терминов генерируются здесь -->
+        </div>
+
+        <!-- Контейнер для режима ФЛЕШ-КАРТОЧЕК (самопроверка) -->
+        <div id="flashcard-view" class="hidden flex-col items-center justify-center pt-2">
+            <div class="w-full flex justify-between items-center text-xs font-semibold text-slate-500 mb-3 px-1">
+                <span id="flashcard-counter">Карточка 1 из 30</span>
+                <span class="text-indigo-600 flex items-center gap-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    Нажми на карточку, чтобы перевернуть
+                </span>
+            </div>
+
+            <!-- 3D Флеш-карточка -->
+            <div class="w-full h-72 perspective-1000 cursor-pointer mb-5" onclick="flipFlashcard()">
+                <div id="flashcard-inner" class="relative w-full h-full transform-style-3d shadow-lg rounded-3xl">
+                    <!-- Лицевая сторона (Термин) -->
+                    <div id="flashcard-front" class="absolute inset-0 backface-hidden bg-white rounded-3xl border-2 border-indigo-100 p-6 flex flex-col justify-between">
+                        <div class="flex justify-between items-center">
+                            <span id="fc-number" class="px-3 py-1 rounded-xl bg-indigo-50 text-indigo-600 font-bold text-xs">#1</span>
+                            <span id="fc-status-badge" class="px-3 py-1 rounded-xl bg-slate-100 text-slate-500 font-semibold text-xs">Ещё не выучено</span>
+                        </div>
+                        <div class="text-center my-auto px-2">
+                            <p class="text-xs uppercase tracking-wider text-slate-400 font-bold mb-2">Термин</p>
+                            <h2 id="fc-term" class="text-2xl font-extrabold text-slate-800 leading-snug">Художественные материалы</h2>
+                        </div>
+                        <div class="text-center text-xs text-slate-400 font-medium">
+                            Нажми, чтобы увидеть определение 👆
+                        </div>
+                    </div>
+
+                    <!-- Обратная сторона (Определение) -->
+                    <div id="flashcard-back" class="absolute inset-0 backface-hidden rotate-y-180 bg-gradient-to-br from-indigo-600 to-purple-700 text-white rounded-3xl p-6 flex flex-col justify-between shadow-inner">
+                        <div class="flex justify-between items-center">
+                            <span class="px-3 py-1 rounded-xl bg-white/20 text-white font-bold text-xs">Определение</span>
+                            <span id="fc-back-num" class="text-white/70 font-bold text-xs">#1</span>
+                        </div>
+                        <div class="text-center my-auto px-1 overflow-y-auto max-h-44">
+                            <p id="fc-definition" class="text-base sm:text-lg font-medium leading-relaxed">
+                                Материалы для воплощения замысла (краски, карандаши, бумага).
+                            </p>
+                        </div>
+                        <div class="text-center text-xs text-indigo-200 font-medium">
+                            Нажми, чтобы вернуться к термину 🔄
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Кнопки управления флеш-карточкой -->
+            <div class="w-full grid grid-cols-3 gap-2.5">
+                <button onclick="prevFlashcard()" class="py-3.5 px-4 rounded-2xl bg-white border border-slate-200 text-slate-700 font-bold text-sm flex items-center justify-center gap-1 shadow-sm btn-press">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                    Назад
+                </button>
+                <button id="fc-learn-btn" onclick="toggleCurrentFlashcardLearned()" class="py-3.5 px-3 rounded-2xl bg-emerald-500 text-white font-bold text-sm flex items-center justify-center gap-1.5 shadow-md shadow-emerald-500/20 btn-press">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span id="fc-learn-text">Выучил!</span>
+                </button>
+                <button onclick="nextFlashcard()" class="py-3.5 px-4 rounded-2xl bg-white border border-slate-200 text-slate-700 font-bold text-sm flex items-center justify-center gap-1 shadow-sm btn-press">
+                    Далее
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Пустое состояние (если поиск или фильтр ничего не нашли) -->
+        <div id="empty-state" class="hidden text-center py-12 px-4">
+            <div class="text-5xl mb-3">🔍</div>
+            <h3 class="text-lg font-bold text-slate-800 mb-1">Ничего не найдено</h3>
+            <p class="text-sm text-slate-500 mb-4">Попробуйте изменить поисковый запрос или выбрать другой фильтр.</p>
+            <button onclick="resetFilters()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold btn-press">
+                Показать все термины
+            </button>
+        </div>
+    </main>
+
+    <!-- Всплывающее уведомление (Toast) -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 text-white px-4 py-2.5 rounded-2xl text-sm font-semibold shadow-xl flex items-center gap-2 transition-all duration-300 opacity-0 translate-y-6 pointer-events-none">
+        <span id="toast-icon">🎉</span>
+        <span id="toast-message">Отлично! Термин выучен</span>
+    </div>
+
+    <!-- Кастомное модальное окно подтверждения сброса (вместо запрещенного confirm) -->
+    <div id="reset-modal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl transform transition-all scale-95 opacity-0" id="reset-modal-content">
+            <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl mb-4 mx-auto">
+                ⚠️
+            </div>
+            <h3 class="text-lg font-extrabold text-center text-slate-900 mb-2">Сбросить прогресс?</h3>
+            <p class="text-sm text-center text-slate-500 mb-6">
+                Все отметки о выученных терминах по текущему предмету будут очищены.
+            </p>
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="closeResetModal()" class="py-3 px-4 rounded-2xl bg-slate-100 text-slate-700 font-bold text-sm btn-press">
+                    Отмена
+                </button>
+                <button onclick="confirmResetProgress()" class="py-3 px-4 rounded-2xl bg-rose-600 text-white font-bold text-sm shadow-md shadow-rose-600/20 btn-press">
+                    Сбросить
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * БАЗА ДАННЫХ ТЕРМИНОВ (4 КЛАСС, 1 ПОЛУГОДИЕ)
+         * Содержит 30 терминов по ИЗО и 30 терминов по Труду (Технологии).
+         */
+        const TERMS_DATA = {
+            izo: [
+                { id: 1, term: "Художественные материалы", def: "Материалы для воплощения замысла (краски, карандаши, бумага)." },
+                { id: 2, term: "Живопись", def: "Вид изобразительного искусства, передающий художественный образ цветом." },
+                { id: 3, term: "Графика", def: "Вид изобразительного искусства, основанный на рисунке линией и штрихом." },
+                { id: 4, term: "Архитектура", def: "Искусство проектирования и возведения сооружений." },
+                { id: 5, term: "Декоративное искусство", def: "Область художественного творчества, связанная с украшением построек, одежды и предметов быта в соответствии с традициями времени." },
+                { id: 6, term: "Художественный образ", def: "Цельное поэтическое представление о природе, жилище или человеке, созданное через форму и символическое значение цвета." },
+                { id: 7, term: "Композиция", def: "Построение и взаимное размещение изображений на листе, включая создание многофигурных композиций." },
+                { id: 8, term: "Перспектива (перспективное построение)", def: "Правила построения пространства на плоскости для передачи глубины и удалённости объектов в пейзаже." },
+                { id: 9, term: "Пропорции", def: "Соотношение размеров частей предмета, а также частей лица и фигуры человека при построении изображения." },
+                { id: 10, term: "Силуэт", def: "Внешнее очертание постройки или фигуры." },
+                { id: 11, term: "Эскиз", def: "Подготовительный рисунок карандашом или красками, фиксирующий замысел постройки или декоративной работы." },
+                { id: 12, term: "Набросок", def: "Быстрый рисунок с натуры или по представлению." },
+                { id: 13, term: "Штриховка", def: "Графический приём нанесения штрихов для выявления формы и объёма изображаемого предмета." },
+                { id: 14, term: "Тень (светлые и тёмные части предмета)", def: "Передача объёма через соотношение освещённых и затемнённых участков поверхности и падающей тени под предметом." },
+                { id: 15, term: "Акварель", def: "Прозрачная водорастворимая краска, основная техника для выполнения пейзажей, рисунков избы и народного костюма." },
+                { id: 16, term: "Гуашь", def: "Плотная кроющая краска, применяемая в цветовых заданиях по изображению деревни и декоративных работ." },
+                { id: 17, term: "Пейзаж (пейзажист)", def: "Жанр изобразительного искусства, посвящённый природе (леса, поля, горы, реки); мастера этого жанра называют пейзажистом." },
+                { id: 18, term: "Натюрморт", def: "Изображение группы неодушевлённых предметов." },
+                { id: 19, term: "Аппликация (панно-аппликация)", def: "Декоративная техника из вырезанных фигур и элементов." },
+                { id: 20, term: "Орнамент", def: "Узор из повторяющихся элементов." },
+                { id: 21, term: "Декор", def: "Художественное убранство постройки, неразрывно связанное с её конструкцией и назначением." },
+                { id: 22, term: "Изба", def: "Традиционный русский деревянный жилой дом, трактуемый в народной культуре как образ лица человека." },
+                { id: 23, term: "Фасад (фронтон)", def: "Лицевая сторона деревянного дома и её верхняя треугольная часть (фронтон, или очелье), где размещали резные доски и лобную доску." },
+                { id: 24, term: "Охлупень (конёк)", def: "Венчающее крышу избы массивное бревно, закрывающее верхний стык тесин (нередко завершалось резной головой коня)." },
+                { id: 25, term: "Причелина", def: "Резная доска на фасаде деревянной постройки, прикрывающая торцы кровельных слег." },
+                { id: 26, term: "Наличник", def: "Декоративное резное обрамление окна избы." },
+                { id: 27, term: "Народный костюм", def: "Традиционная женская и мужская одежда народов России с характерным покроем и символическими украшениями." },
+                { id: 28, term: "Собор", def: "Главный храм древнерусского города, организующий городское пространство." },
+                { id: 29, term: "Закомара", def: "Полукруглое или килевидное завершение наружной стены древнерусского храма, повторяющее форму внутреннего свода." },
+                { id: 30, term: "Терем (палаты)", def: "Историческая жилая постройка с богатым узорочьем и парадными помещениями." }
+            ],
+            trud: [
+                { id: 1, term: "Информация", def: "Сведения о чём-либо, которые человек воспринимает, хранит, перерабатывает и передаёт." },
+                { id: 2, term: "Интернет (сеть Интернет)", def: "Всемирная информационная компьютерная сеть, используемая для поиска информации через браузеры и поисковые системы." },
+                { id: 3, term: "Графический редактор", def: "Компьютерная программа для создания и работы с изображениями." },
+                { id: 4, term: "Презентация", def: "Подборка слайдов (в программе PowerPoint) с текстом и изображениями для представления класса, проекта или результатов испытаний." },
+                { id: 5, term: "Сканер", def: "Устройство компьютера, создающее цифровую копию изображения объекта." },
+                { id: 6, term: "Системный блок", def: "Одна из основных составных частей компьютера (наряду с монитором, клавиатурой, мышью, принтером и динамиками)." },
+                { id: 7, term: "Шрифт", def: "Параметр компьютерного оформления текста наряду с размером, цветом и выравниванием абзаца при создании публикаций." },
+                { id: 8, term: "Синтетические материалы", def: "Искусственно созданные человеком материалы (например, поролон и пенопласт)." },
+                { id: 9, term: "Полимеры", def: "Материалы, изделия из которых изготавливают и изучают на уроках технологии (в рамках темы «Изделия из полимеров»)." },
+                { id: 10, term: "Робототехника", def: "Направление конструирования и управления автоматическими устройствами (виды роботов и мобильная робототехника)." },
+                { id: 11, term: "Контроллер", def: "Электронное устройство управления роботом, программируемое для координации работы его узлов." },
+                { id: 12, term: "Двигатель (мотор)", def: "Электронное устройство, обеспечивающее движение деталей и ходовой части робота." },
+                { id: 13, term: "Датчик", def: "Узел конструкции мобильного робота (в одном ряду с шасси, приводом, моторами и контроллером)." },
+                { id: 14, term: "Шасси", def: "Несущая часть конструкции транспортного робота." },
+                { id: 15, term: "Привод", def: "Механизм в составе транспортного робота, связывающий двигатель с движителем." },
+                { id: 16, term: "Программирование", def: "Настройка последовательности действий робота перед проведением его испытаний и презентации." },
+                { id: 17, term: "Конструкция", def: "Устройство и соединение деталей изделия." },
+                { id: 18, term: "Прочность", def: "Одно из трёх ключевых требований к изделиям (наряду с удобством и красотой), зависящее от материала и устойчивости конструкции." },
+                { id: 19, term: "Дизайн (дизайнер)", def: "Художественно-конструкторская деятельность по созданию изделий с заданной функцией по правилам дизайна." },
+                { id: 20, term: "Техника безопасности", def: "Правила безопасного обращения с инструментами (иглой, шилом, ножницами) и правила работы за компьютером." },
+                { id: 21, term: "Техническая документация", def: "Простейшие графические и проектные документы: чертёж развёртки, эскиз, технический рисунок, схема." },
+                { id: 22, term: "Технологическая (инструкционная) карта", def: "Поэтапное описание последовательности действий, с опорой на которое планируют и выполняют практическую работу." },
+                { id: 23, term: "Развёртка", def: "Плоский чертёж деталей объёмного изделия (коробочки, открытки, многогранной пирамиды), на основе которого формируется объёмная модель." },
+                { id: 24, term: "Технический рисунок", def: "Наглядное изображение детали или изделия, входящее в перечень простейших видов технической документации." },
+                { id: 25, term: "Эскиз", def: "Один из простейших видов технической документации для передачи замысла и формы изделия." },
+                { id: 26, term: "Разметка", def: "Нанесение контурных и вспомогательных линий на материал." },
+                { id: 27, term: "Шаблон", def: "Образец контура детали для разметки, используемый наряду с линейкой, мелом и циркулем." },
+                { id: 28, term: "Циркуль", def: "Чертёжно-разметочный инструмент для разметки окружностей и построения развёрток многогранной пирамиды." },
+                { id: 29, term: "Биговка", def: "Продавливание углублений на месте будущего сгибания бумаги или картона." },
+                { id: 30, term: "Проект (проектная деятельность)", def: "Индивидуальная или групповая работа от возникновения замысла и выбора способов его воплощения до создания и защиты готового изделия." }
+            ]
+        };
+
+        /**
+         * ЗВУКОВОЙ ДВИЖОК НА БАЗЕ TONE.JS
+         * Генерирует разнообразные приятные звуки для каждого действия пользователя
+         */
+        class SoundEngine {
+            constructor() {
+                this.enabled = true;
+                this.initialized = false;
+                this.synth = null;
+                this.polySynth = null;
+                this.membrane = null;
+            }
+
+            async init() {
+                if (this.initialized) return;
+                try {
+                    await Tone.start();
+                    // Мягкий синтезатор для мелодичных звуков
+                    this.synth = new Tone.Synth({
+                        oscillator: { type: "sine" },
+                        envelope: { attack: 0.01, decay: 0.15, sustain: 0.05, release: 0.3 }
+                    }).toDestination();
+                    this.synth.volume.value = -8;
+
+                    // Полифонический синтезатор для аккордов победы и переключения
+                    this.polySynth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: "triangle" },
+                        envelope: { attack: 0.02, decay: 0.2, sustain: 0.1, release: 0.4 }
+                    }).toDestination();
+                    this.polySynth.volume.value = -10;
+
+                    // Перкуссионный синтезатор для тактильных кликов и свайпов
+                    this.membrane = new Tone.MembraneSynth({
+                        pitchDecay: 0.02,
+                        octaves: 2,
+                        envelope: { attack: 0.005, decay: 0.08, sustain: 0 }
+                    }).toDestination();
+                    this.membrane.volume.value = -14;
+
+                    this.initialized = true;
+                } catch (e) {
+                    console.warn("Audio init deferred:", e);
+                }
+            }
+
+            async play(type) {
+                if (!this.enabled) return;
+                if (!this.initialized) await this.init();
+                if (!this.initialized) return;
+
+                const now = Tone.now();
+                try {
+                    switch (type) {
+                        case 'tab': // Переключение между ИЗО и Трудом
+                            this.synth.triggerAttackRelease("E5", "32n", now);
+                            this.synth.triggerAttackRelease("A5", "16n", now + 0.06);
+                            break;
+                        case 'check': // Отметка термина как выученного (восходящий мажорный аккорд)
+                            this.polySynth.triggerAttackRelease(["C5", "E5", "G5"], "16n", now);
+                            this.synth.triggerAttackRelease("C6", "8n", now + 0.08);
+                            break;
+                        case 'uncheck': // Снятие отметки (мягкий нисходящий тон)
+                            this.synth.triggerAttackRelease("G4", "32n", now);
+                            this.synth.triggerAttackRelease("D4", "16n", now + 0.07);
+                            break;
+                        case 'flip': // Переворот флеш-карточки (воздушный свист/щелчок)
+                            this.membrane.triggerAttackRelease("G3", "32n", now);
+                            this.synth.triggerAttackRelease("B5", "64n", now + 0.03);
+                            break;
+                        case 'nav': // Листание карточек вперед/назад
+                            this.membrane.triggerAttackRelease("C3", "32n", now);
+                            break;
+                        case 'filter': // Клик по фильтру или режиму
+                            this.synth.triggerAttackRelease("F5", "64n", now);
+                            break;
+                        case 'fanfare': // Все 30 терминов выучены!
+                            const notes = ["C5", "E5", "G5", "C6", "E6", "G6"];
+                            notes.forEach((note, idx) => {
+                                this.polySynth.triggerAttackRelease(note, "16n", now + idx * 0.08);
+                            });
+                            break;
+                        case 'reset': // Сброс прогресса
+                            this.synth.triggerAttackRelease("A4", "16n", now);
+                            this.synth.triggerAttackRelease("F4", "16n", now + 0.08);
+                            this.synth.triggerAttackRelease("C4", "8n", now + 0.16);
+                            break;
+                    }
+                } catch (e) {
+                    // Игнорируем редкие ошибки перекрытия таймингов Tone.js
+                }
+            }
+        }
+
+        const sound = new SoundEngine();
+
+        /**
+         * СОСТОЯНИЕ ПРИЛОЖЕНИЯ
+         */
+        let state = {
+            subject: 'izo', // 'izo' или 'trud'
+            filter: 'all', // 'all', 'unlearned', 'learned'
+            searchQuery: '',
+            viewMode: 'list', // 'list' или 'flashcard'
+            flashcardIndex: 0,
+            isFlipped: false,
+            learned: {
+                izo: [],
+                trud: []
+            }
+        };
+
+        // Загрузка сохраненного прогресса из localStorage
+        function loadProgress() {
+            try {
+                const saved = localStorage.getItem('grade4_terms_progress_v1');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed.izo && Array.isArray(parsed.izo)) state.learned.izo = parsed.izo;
+                    if (parsed.trud && Array.isArray(parsed.trud)) state.learned.trud = parsed.trud;
+                }
+            } catch (e) {
+                console.error("Ошибка загрузки прогресса:", e);
+            }
+        }
+
+        // Сохранение прогресса в localStorage
+        function saveProgress() {
+            try {
+                localStorage.setItem('grade4_terms_progress_v1', JSON.stringify(state.learned));
+            } catch (e) {
+                console.error("Ошибка сохранения прогресса:", e);
+            }
+        }
+
+        /**
+         * УПРАВЛЕНИЕ ИНТЕРФЕЙСОМ И РЕНДЕРИНГ
+         */
+        function getFilteredTerms() {
+            const list = TERMS_DATA[state.subject];
+            const learnedIds = state.learned[state.subject];
+            const q = state.searchQuery.trim().toLowerCase();
+
+            return list.filter(item => {
+                const isLearned = learnedIds.includes(item.id);
+                if (state.filter === 'learned' && !isLearned) return false;
+                if (state.filter === 'unlearned' && isLearned) return false;
+                if (q && !item.term.toLowerCase().includes(q) && !item.def.toLowerCase().includes(q)) {
+                    return false;
+                }
+                return true;
+            });
+        }
+
+        // Переключение предмета (ИЗО / Труд)
+        function switchSubject(subj) {
+            if (state.subject === subj) return;
+            sound.play('tab');
+            state.subject = subj;
+            state.flashcardIndex = 0;
+            state.isFlipped = false;
+
+            // Обновление визуальной темы под предмет (Индиго для ИЗО, Теплый янтарный/оранжевый для Труда)
+            const tabIzo = document.getElementById('tab-izo');
+            const tabTrud = document.getElementById('tab-trud');
+            const iconBg = document.getElementById('subject-icon-bg');
+            const emoji = document.getElementById('subject-emoji');
+            const progressBar = document.getElementById('progress-bar');
+            const progressText = document.getElementById('progress-text');
+
+            if (subj === 'izo') {
+                tabIzo.className = "py-2.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all duration-200 bg-white text-indigo-600 shadow-sm";
+                tabTrud.className = "py-2.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all duration-200 text-slate-600 hover:text-slate-900";
+                iconBg.className = "w-10 h-10 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center shadow-inner transition-colors duration-300";
+                emoji.textContent = "🎨";
+                progressBar.className = "h-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full transition-all duration-500 ease-out";
+                progressText.className = "text-indigo-600 font-bold";
+            } else {
+                tabTrud.className = "py-2.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all duration-200 bg-white text-amber-600 shadow-sm";
+                tabIzo.className = "py-2.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all duration-200 text-slate-600 hover:text-slate-900";
+                iconBg.className = "w-10 h-10 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center shadow-inner transition-colors duration-300";
+                emoji.textContent = "🛠️";
+                progressBar.className = "h-full bg-gradient-to-r from-amber-500 to-orange-500 rounded-full transition-all duration-500 ease-out";
+                progressText.className = "text-amber-600 font-bold";
+            }
+
+            updateUI();
+        }
+
+        // Отметка термина как выученного / невыученного
+        function toggleLearned(id, event) {
+            if (event) event.stopPropagation();
+            const list = state.learned[state.subject];
+            const idx = list.indexOf(id);
+
+            if (idx === -1) {
+                list.push(id);
+                if (list.length === 30) {
+                    sound.play('fanfare');
+                    showToast("🏆 Поздравляем! Все 30 терминов выучены!");
+                } else {
+                    sound.play('check');
+                    showToast("✅ Термин отмечен как выученный!");
+                }
+            } else {
+                list.splice(idx, 1);
+                sound.play('uncheck');
+                showToast("↩️ Отметка снята");
+            }
+
+            saveProgress();
+            updateUI();
+        }
+
+        // Обновление счетчиков и прогресс-бара
+        function updateStats() {
+            const izoCount = state.learned.izo.length;
+            const trudCount = state.learned.trud.length;
+
+            document.getElementById('badge-izo').textContent = `${izoCount}/30`;
+            document.getElementById('badge-trud').textContent = `${trudCount}/30`;
+
+            const currentCount = state.learned[state.subject].length;
+            const percent = Math.round((currentCount / 30) * 100);
+
+            document.getElementById('progress-text').textContent = `${currentCount} из 30 (${percent}%)`;
+            document.getElementById('progress-bar').style.width = `${percent}%`;
+
+            // Обновление счетчиков на кнопках фильтров
+            document.getElementById('filter-all').textContent = `Все (30)`;
+            document.getElementById('filter-unlearned').textContent = `Учить (${30 - currentCount})`;
+            document.getElementById('filter-learned').textContent = `Выучено (${currentCount})`;
+        }
+
+        // Установка фильтра
+        function setFilter(filterType) {
+            sound.play('filter');
+            state.filter = filterType;
+            state.flashcardIndex = 0;
+            state.isFlipped = false;
+
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.className = "filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 whitespace-nowrap transition-all btn-press";
+            });
+            const activeBtn = document.getElementById(`filter-${filterType}`);
+            activeBtn.className = "filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-white shadow-sm whitespace-nowrap transition-all btn-press";
+
+            updateUI();
+        }
+
+        function resetFilters() {
+            sound.play('filter');
+            state.searchQuery = '';
+            document.getElementById('search-input').value = '';
+            document.getElementById('clear-search').classList.add('hidden');
+            setFilter('all');
+        }
+
+        // Переключение между режимом списка и режимом карточек
+        function toggleViewMode() {
+            sound.play('flip');
+            state.viewMode = state.viewMode === 'list' ? 'flashcard' : 'list';
+            state.flashcardIndex = 0;
+            state.isFlipped = false;
+
+            const modeIcon = document.getElementById('mode-icon');
+            const modeLabel = document.getElementById('mode-label');
+
+            if (state.viewMode === 'flashcard') {
+                modeIcon.textContent = "📋";
+                modeLabel.textContent = "Списком";
+            } else {
+                modeIcon.textContent = "🗂️";
+                modeLabel.textContent = "Карточки";
+            }
+
+            updateUI();
+        }
+
+        // Отрисовка списка карточек
+        function renderList(items) {
+            const container = document.getElementById('list-view');
+            const learnedIds = state.learned[state.subject];
+            const isIzo = state.subject === 'izo';
+
+            container.innerHTML = items.map((item, index) => {
+                const isLearned = learnedIds.includes(item.id);
+                const badgeBg = isLearned
+                    ? 'bg-emerald-100 text-emerald-700'
+                    : (isIzo ? 'bg-indigo-50 text-indigo-600' : 'bg-amber-50 text-amber-700');
+
+                const cardBorder = isLearned
+                    ? 'border-emerald-200 bg-emerald-50/30'
+                    : 'border-slate-200/80 bg-white hover:border-slate-300';
+
+                const checkBtnClass = isLearned
+                    ? 'bg-emerald-500 text-white border-emerald-500 shadow-sm shadow-emerald-500/30'
+                    : 'bg-slate-50 text-slate-400 border-slate-200 hover:border-slate-300';
+
+                return `
+                    <div onclick="toggleLearned(${item.id})" style="animation-delay: ${Math.min(index * 20, 300)}ms"
+                         class="card-animate cursor-pointer rounded-2xl border ${cardBorder} p-4 shadow-xs transition-all duration-200 active:scale-[0.99] flex items-start gap-3.5">
+                        <!-- Номер термина -->
+                        <div class="w-8 h-8 rounded-xl ${badgeBg} font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5 transition-colors">
+                            ${item.id}
+                        </div>
+                        
+                        <!-- Текст термина и определения -->
+                        <div class="flex-1 min-w-0">
+                            <h3 class="font-bold text-base leading-snug mb-1 ${isLearned ? 'text-emerald-900' : 'text-slate-900'}">
+                                ${item.term}
+                            </h3>
+                            <p class="text-sm leading-relaxed ${isLearned ? 'text-emerald-700/90' : 'text-slate-600'}">
+                                ${item.def}
+                            </p>
+                        </div>
+
+                        <!-- Кнопка-чекбокс выученного термина -->
+                        <button aria-label="Отметить выученным" class="w-8 h-8 rounded-xl border ${checkBtnClass} flex items-center justify-center shrink-0 mt-0.5 transition-all">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Отрисовка интерактивной флеш-карточки
+        function renderFlashcard(items) {
+            if (state.flashcardIndex >= items.length) {
+                state.flashcardIndex = Math.max(0, items.length - 1);
+            }
+            const item = items[state.flashcardIndex];
+            const isLearned = state.learned[state.subject].includes(item.id);
+            const isIzo = state.subject === 'izo';
+
+            document.getElementById('flashcard-counter').textContent = `Карточка ${state.flashcardIndex + 1} из ${items.length}`;
+            document.getElementById('fc-number').textContent = `#${item.id}`;
+            document.getElementById('fc-back-num').textContent = `#${item.id}`;
+            document.getElementById('fc-term').textContent = item.term;
+            document.getElementById('fc-definition').textContent = item.def;
+
+            // Стилизация рубашки карточки в зависимости от предмета
+            const backEl = document.getElementById('flashcard-back');
+            backEl.className = isIzo
+                ? "absolute inset-0 backface-hidden rotate-y-180 bg-gradient-to-br from-indigo-600 to-purple-700 text-white rounded-3xl p-6 flex flex-col justify-between shadow-inner"
+                : "absolute inset-0 backface-hidden rotate-y-180 bg-gradient-to-br from-amber-500 to-orange-600 text-white rounded-3xl p-6 flex flex-col justify-between shadow-inner";
+
+            // Статус выучено / не выучено на карточке
+            const statusBadge = document.getElementById('fc-status-badge');
+            const learnBtn = document.getElementById('fc-learn-btn');
+            const learnText = document.getElementById('fc-learn-text');
+
+            if (isLearned) {
+                statusBadge.className = "px-3 py-1 rounded-xl bg-emerald-100 text-emerald-700 font-bold text-xs";
+                statusBadge.textContent = "✓ Выучено";
+                learnBtn.className = "py-3.5 px-3 rounded-2xl bg-slate-200 text-slate-700 font-bold text-sm flex items-center justify-center gap-1.5 btn-press";
+                learnText.textContent = "Снять";
+            } else {
+                statusBadge.className = "px-3 py-1 rounded-xl bg-slate-100 text-slate-500 font-semibold text-xs";
+                statusBadge.textContent = "Ещё не выучено";
+                learnBtn.className = "py-3.5 px-3 rounded-2xl bg-emerald-500 text-white font-bold text-sm flex items-center justify-center gap-1.5 shadow-md shadow-emerald-500/20 btn-press";
+                learnText.textContent = "Выучил!";
+            }
+
+            // Поворот карточки
+            const inner = document.getElementById('flashcard-inner');
+            if (state.isFlipped) {
+                inner.classList.add('rotate-y-180');
+            } else {
+                inner.classList.remove('rotate-y-180');
+            }
+        }
+
+        function flipFlashcard() {
+            sound.play('flip');
+            state.isFlipped = !state.isFlipped;
+            const inner = document.getElementById('flashcard-inner');
+            inner.classList.toggle('rotate-y-180', state.isFlipped);
+        }
+
+        function nextFlashcard() {
+            const items = getFilteredTerms();
+            if (items.length === 0) return;
+            sound.play('nav');
+            state.isFlipped = false;
+            state.flashcardIndex = (state.flashcardIndex + 1) % items.length;
+            renderFlashcard(items);
+        }
+
+        function prevFlashcard() {
+            const items = getFilteredTerms();
+            if (items.length === 0) return;
+            sound.play('nav');
+            state.isFlipped = false;
+            state.flashcardIndex = (state.flashcardIndex - 1 + items.length) % items.length;
+            renderFlashcard(items);
+        }
+
+        function toggleCurrentFlashcardLearned() {
+            const items = getFilteredTerms();
+            if (items.length === 0) return;
+            const currentItem = items[state.flashcardIndex];
+            toggleLearned(currentItem.id);
+        }
+
+        // Главная функция обновления всего экрана
+        function updateUI() {
+            updateStats();
+            const items = getFilteredTerms();
+            const listView = document.getElementById('list-view');
+            const flashcardView = document.getElementById('flashcard-view');
+            const emptyState = document.getElementById('empty-state');
+
+            if (items.length === 0) {
+                listView.classList.add('hidden');
+                flashcardView.classList.add('hidden');
+                flashcardView.classList.remove('flex');
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            if (state.viewMode === 'list') {
+                flashcardView.classList.add('hidden');
+                flashcardView.classList.remove('flex');
+                listView.classList.remove('hidden');
+                renderList(items);
+            } else {
+                listView.classList.add('hidden');
+                flashcardView.classList.remove('hidden');
+                flashcardView.classList.add('flex');
+                renderFlashcard(items);
+            }
+        }
+
+        // Всплывающее уведомление
+        let toastTimeout;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('opacity-0', 'translate-y-6');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-6');
+            }, 2200);
+        }
+
+        // Управление модальным окном сброса
+        function openResetModal() {
+            sound.play('filter');
+            const modal = document.getElementById('reset-modal');
+            const content = document.getElementById('reset-modal-content');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => {
+                content.classList.remove('scale-95', 'opacity-0');
+                content.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+
+        function closeResetModal() {
+            const modal = document.getElementById('reset-modal');
+            const content = document.getElementById('reset-modal-content');
+            content.classList.remove('scale-100', 'opacity-100');
+            content.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }, 200);
+        }
+
+        function confirmResetProgress() {
+            sound.play('reset');
+            state.learned[state.subject] = [];
+            saveProgress();
+            closeResetModal();
+            updateUI();
+            showToast("🔄 Прогресс по предмету сброшен");
+        }
+
+        /**
+         * ИНИЦИАЛИЗАЦИЯ СОБЫТИЙ
+         */
+        window.addEventListener('DOMContentLoaded', () => {
+            loadProgress();
+            updateUI();
+
+            // Поиск в реальном времени
+            const searchInput = document.getElementById('search-input');
+            const clearSearchBtn = document.getElementById('clear-search');
+
+            searchInput.addEventListener('input', (e) => {
+                state.searchQuery = e.target.value;
+                state.flashcardIndex = 0;
+                if (state.searchQuery.length > 0) {
+                    clearSearchBtn.classList.remove('hidden');
+                } else {
+                    clearSearchBtn.classList.add('hidden');
+                }
+                updateUI();
+            });
+
+            clearSearchBtn.addEventListener('click', () => {
+                sound.play('filter');
+                searchInput.value = '';
+                state.searchQuery = '';
+                clearSearchBtn.classList.add('hidden');
+                updateUI();
+            });
+
+            // Кнопка звука
+            document.getElementById('sound-toggle').addEventListener('click', () => {
+                sound.enabled = !sound.enabled;
+                document.getElementById('sound-on-icon').classList.toggle('hidden', !sound.enabled);
+                document.getElementById('sound-off-icon').classList.toggle('hidden', sound.enabled);
+                if (sound.enabled) {
+                    sound.play('check');
+                    showToast("🔊 Звуковые эффекты включены");
+                } else {
+                    showToast("🔇 Звук выключен");
+                }
+            });
+
+            // Кнопка сброса
+            document.getElementById('reset-btn').addEventListener('click', openResetModal);
+
+            // Поддержка свайпов влево/вправо на флеш-карточке для мобильных устройств
+            let touchStartX = 0;
+            const fcContainer = document.getElementById('flashcard-view');
+            fcContainer.addEventListener('touchstart', (e) => {
+                touchStartX = e.changedTouches[0].screenX;
+            }, { passive: true });
+
+            fcContainer.addEventListener('touchend', (e) => {
+                const touchEndX = e.changedTouches[0].screenX;
+                const diff = touchStartX - touchEndX;
+                if (Math.abs(diff) > 50) {
+                    if (diff > 0) nextFlashcard();
+                    else prevFlashcard();
+                }
+            }, { passive: true });
+        });
+    </script>
+</body>
+</html>
